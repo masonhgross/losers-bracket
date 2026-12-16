@@ -1,0 +1,60 @@
+name: Update bracket from ESPN
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    # Times are UTC. Every 5 minutes during NFL game windows:
+    # Thu/Mon night games, Sat/Sun afternoons and nights, Christmas Day (a Friday).
+    - cron: "*/5 17-23 * * 0,5,6"
+    - cron: "*/5 0-5 * * 0,1,2,5,6"
+    # Every hour the rest of the week, to pick up stat corrections and the weekly rollover.
+    - cron: "23 * * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: bracket
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Start from the scores already on the site
+        # If ESPN can't be reached this run, the page keeps showing the last good scores.
+        continue-on-error: true
+        run: |
+          base="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          for id in $(node -e "console.log(require('./config.json').leagues.map(l=>l.id).join(' '))"); do
+            curl -fsSL "$base/data/$id.json?t=$(date +%s)" -o "site/data/$id.json" || rm -f "site/data/$id.json"
+          done
+
+      - name: Fetch ESPN scores
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+        run: node scripts/fetch.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,13 @@
+{
+  "season": null,
+  "leagues": [
+    { "id": "1339872539" },
+    { "id": "1053226476" }
+  ],
+  "_help": {
+    "season": "Leave null to use the current NFL season, or set a year like 2026.",
+    "leagues[].weeks": "Optional. The three ESPN matchup periods for rounds 1-3, e.g. [15, 16, 17]. By default the three weeks after the regular season.",
+    "leagues[].seeds": "Optional. Override seeds with ESPN team ids, e.g. {\"7\": 4, \"8\": 11, ...}. By default the final regular-season standings.",
+    "leagues[].finalWeeks": "Optional. Matchup periods to treat as final no matter what ESPN says, e.g. [17]."
+  }
+}
